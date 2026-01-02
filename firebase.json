@@ -1,0 +1,45 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "shieldchat-9434d",
+          "appId": "1:917073027722:android:6210cc24c4c17717704373",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "shieldchat-9434d",
+          "configurations": {
+            "android": "1:917073027722:android:6210cc24c4c17717704373",
+            "ios": "1:917073027722:ios:a422ffb8b8a4a162704373",
+            "macos": "1:917073027722:ios:a422ffb8b8a4a162704373",
+            "web": "1:917073027722:web:9b3c4c00d97c749b704373",
+            "windows": "1:917073027722:web:c631a6ccaf19c4a4704373"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
+  "firestore": {
+    "database": "(default)",
+    "location": "nam5",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

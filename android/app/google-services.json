@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "917073027722",
+    "project_id": "shieldchat-9434d",
+    "storage_bucket": "shieldchat-9434d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:917073027722:android:6210cc24c4c17717704373",
+        "android_client_info": {
+          "package_name": "com.example.cosm3_secure_chat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBqvI35WTHDjmkN4o0PF1VUzE36pg6_bx4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
