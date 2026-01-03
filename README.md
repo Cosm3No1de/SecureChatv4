@@ -42,3 +42,34 @@ This will generate `lib/firebase_options.dart` with your specific project creden
 
 ### 3. Signing Keys (Android)
 If specific signing configurations are needed, create `android/key.properties` with your keystore path and passwords. This file is git-ignored.
+
+---
+
+# 🚀 Version 2.0 Update (Security Hardening)
+
+This release introduces advanced security features designed to protect user data and integrity.
+
+## 🎭 Decoy Mode (Plausible Deniability)
+- **Feature**: The app now launches into a fully functional **Calculator** interface.
+- **Access**: The secure chat is hidden behind a secret code.
+- **Usage**: Enter `314159=` (Pi + Equals) in the calculator to unlock the true interface.
+- **Security**: The calculator works normally for all other inputs, providing plausible deniability.
+
+## 🔒 SSL Pinning (Man-in-the-Middle Protection)
+- **Feature**: strict verification of server certificates using `http_certificate_pinning`.
+- **Implementation**:
+  - Validates the server's SHA-256 fingerprint against a hardcoded whitelist.
+  - Automatically rejects connections if the certificate does not match (e.g., if a proxy or attacker is intercepting traffic).
+  - Includes logic for **Backup Pins** to handle certificate rotation.
+
+## 🛠️ Architecture & Integrity
+- **State Management**: Migrated core features to **Riverpod** for robust state handling.
+- **Encryption**: Optimized `EncryptionService` to generate unique keys per install (stored in hardware-backed SecureStorage) rather than relying solely on `.env` static keys.
+- **Code Integrity**: Critical keys and configurations are excluded from version control.
+
+## 🧪 Testing
+- Added unit tests for SSL Pinning logic in `test/security_pinning_test.dart`.
+- Verifies that connection attempts to unverified domains are blocked.
+
+---
+**Deployment Note**: Before deploying to production, ensure you generate a **Release Keystore** and update the SHA-256 fingerprints in `lib/providers/security_config_provider.dart` to match your production server's certificate.

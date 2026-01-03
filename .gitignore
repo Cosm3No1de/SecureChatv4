@@ -47,6 +47,8 @@ ios/Flutter/App.framework
 lib/firebase_options.dart
 *.jks
 *.keystore
+google-services.json
+ios/Runner/GoogleService-Info.plist
 
 # Android Studio will place build artifacts here
 /android/app/debug
