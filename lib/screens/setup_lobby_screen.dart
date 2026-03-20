@@ -4,11 +4,13 @@ import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:url_launcher/url_launcher.dart';
+import 'dart:ui' as ui;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../services/auth_service.dart';
-
+import '../services/logger_service.dart';
 import '../services/invitation_service.dart';
 import 'secure_chat_screen.dart';
 import '../services/sound_haptic_service.dart';
@@ -40,12 +42,12 @@ class _SetupLobbyScreenState extends State<SetupLobbyScreen>
   String? _generatedCode;
   String? _generatedChannelId;
 
-  // Design System Colors
-  final Color _bgTop = Colors.black; // Pure black to blend with logo
-  final Color _bgCenter = const Color(0xFF05101A); // Abyssal Blue
-  final Color _bgBottom = const Color(0xFF00151C); // Dark Cyan
-  final Color _cyanAccent = Colors.cyanAccent;
-  final Color _blueAccent = Colors.blueAccent;
+  // Design System Colors (Ghost Protocol Synthwave V4)
+  final Color _bgTop = const Color(0xFF030008); // Dark Amethyst
+  final Color _bgCenter = const Color(0xFF0D021A); // Deep Synth Violet
+  final Color _bgBottom = const Color(0xFF080112); // Abyss Purple
+  final Color _cyanAccent = const Color(0xFFAA00FF); // Neon Purple
+  final Color _blueAccent = const Color(0xFF00E5FF); // Electric Cyan
 
   @override
   void initState() {
@@ -150,6 +152,7 @@ class _SetupLobbyScreenState extends State<SetupLobbyScreen>
     final nick = _nicknameController.text.trim();
     if (nick.isNotEmpty) {
       await AuthService.setNickname(nick);
+      await LoggerService.updatePresence(nick); // <- PRESENCE TRACK
       setState(() {
         _myNickname = nick;
         _hasNickname = true;
@@ -162,6 +165,7 @@ class _SetupLobbyScreenState extends State<SetupLobbyScreen>
     if (alias.isNotEmpty) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('user_alias', alias);
+      await LoggerService.updatePresence(alias); // <- PRESENCE TRACK
     }
   }
 
@@ -346,6 +350,72 @@ class _SetupLobbyScreenState extends State<SetupLobbyScreen>
     _joinChannel();
   }
 
+  void _showChangelogDialog() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF1E1E1E),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: _cyanAccent.withValues(alpha: 0.3)),
+          ),
+          title: Row(
+            children: [
+              Icon(Icons.system_update_alt, color: _cyanAccent),
+              const SizedBox(width: 10),
+              Text(
+                "VERSIÓN 4.0",
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  "CRONOLOGÍA DE MEJORAS CLASIFICADAS:",
+                  style: GoogleFonts.shareTechMono(color: _cyanAccent, fontSize: 12),
+                ),
+                const SizedBox(height: 15),
+                _buildChangelogItem("🛡️ Criptografía ECDH X25519", "Apretón de manos matemático integrado. Ninguna llave es guardada en los servidores."),
+                _buildChangelogItem("🌐 Centro de Mandos Web", "Dashboard multi-pestañas: Monitorea Hackers, Salas y Agentes online en tiempo real."),
+                _buildChangelogItem("🧹 Wiper de Portapapeles", "La app destruye el contenido de tu portapapeles en segundo plano para evitar robo al cambiar de app."),
+                _buildChangelogItem("🚀 Arranque Ultrarrápido", "Se eliminó la calculadora decorativa optimizando el peso de descarga del APK."),
+                _buildChangelogItem("🔐 Autenticación Elite", "Control de acceso mejorado para modo Administrador."),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text("ENTENDIDO", style: GoogleFonts.inter(color: Colors.white54, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildChangelogItem(String title, String desc) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+          const SizedBox(height: 2),
+          Text(desc, style: GoogleFonts.inter(color: Colors.white70, fontSize: 11)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -397,12 +467,24 @@ class _SetupLobbyScreenState extends State<SetupLobbyScreen>
 
             const SizedBox(width: 20),
 
-            // Version
-            Text(
-              "v3.1 Stable",
-              style: GoogleFonts.robotoMono(
-                color: Colors.white54,
-                fontSize: 10,
+            // Version (Clickable for Changelog)
+            GestureDetector(
+              onTap: _showChangelogDialog,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: _cyanAccent.withValues(alpha: 0.1),
+                  border: Border.all(color: _cyanAccent.withValues(alpha: 0.3)),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Text(
+                  "v4.0 BUILD",
+                  style: GoogleFonts.robotoMono(
+                    color: _cyanAccent,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ),
           ],
@@ -572,15 +654,28 @@ class _SetupLobbyScreenState extends State<SetupLobbyScreen>
 
   // GLASSMORPHISM COMPONENTS
   Widget _glassContainer({required Widget child, EdgeInsetsGeometry? padding}) {
-    return Container(
-      padding:
-          padding ?? const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _cyanAccent.withValues(alpha: 0.3), width: 1),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          padding:
+              padding ?? const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _cyanAccent.withValues(alpha: 0.2), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: _cyanAccent.withValues(alpha: 0.05),
+                blurRadius: 20,
+                spreadRadius: 2,
+              )
+            ]
+          ),
+          child: child,
+        ),
       ),
-      child: child,
     );
   }
 
@@ -914,48 +1009,102 @@ class _SetupLobbyScreenState extends State<SetupLobbyScreen>
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _buildStealthLogo(size: 80),
-        const SizedBox(height: 30),
+        Icon(Icons.check_circle_outline, size: 50, color: _cyanAccent),
+        const SizedBox(height: 10),
         Text(
-          "ENLACE ESTABLECIDO",
+          "SALA ASEGURADA",
           textAlign: TextAlign.center,
           style: GoogleFonts.outfit(
             color: _cyanAccent,
-            fontSize: 22,
+            fontSize: 20,
             fontWeight: FontWeight.bold,
             letterSpacing: 2.0,
-            shadows: [
-              Shadow(color: _cyanAccent.withValues(alpha: 0.5), blurRadius: 20),
+            shadows: [Shadow(color: _cyanAccent.withValues(alpha: 0.5), blurRadius: 20)],
+          ),
+        ),
+        const SizedBox(height: 30),
+
+        // THE TICKET
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: _cyanAccent.withValues(alpha: 0.5), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: _cyanAccent.withValues(alpha: 0.1),
+                blurRadius: 30,
+                spreadRadius: 2,
+              )
+            ]
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: _cyanAccent.withValues(alpha: 0.2),
+                  borderRadius: const BorderRadius.only(topLeft: Radius.circular(13), topRight: Radius.circular(13)),
+                ),
+                child: Text(
+                  "TARJETA DE ACCESO CLASIFICADO",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.shareTechMono(color: _cyanAccent, fontWeight: FontWeight.bold, letterSpacing: 1.5),
+                ),
+              ),
+              const SizedBox(height: 20),
+              
+              Container(
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                padding: const EdgeInsets.all(10),
+                child: QrImageView(
+                  data: _generatedChannelId ?? _generatedCode ?? "ERROR",
+                  version: QrVersions.auto,
+                  size: 140.0,
+                  backgroundColor: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 20),
+              
+              Text("CÓDIGO ÚNICO", style: GoogleFonts.inter(color: Colors.white54, fontSize: 10, letterSpacing: 2.0)),
+              const SizedBox(height: 5),
+              SelectableText(
+                _generatedCode ?? "---",
+                style: GoogleFonts.robotoMono(
+                  color: Colors.white,
+                  fontSize: 44,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 6.0,
+                  shadows: [Shadow(color: _cyanAccent.withValues(alpha: 0.8), blurRadius: 10)],
+                ),
+              ),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                child: ElevatedButton.icon(
+                  onPressed: _shareCode,
+                  icon: const Icon(Icons.copy, color: Colors.black),
+                  label: Text("COPIAR ENLACE", style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: Colors.black, fontSize: 16)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _cyanAccent,
+                    minimumSize: const Size(double.infinity, 55),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
             ],
           ),
         ),
-        const SizedBox(height: 40),
-
-        _glassContainer(
-          padding: const EdgeInsets.all(30),
-          child: SelectableText(
-            _generatedCode!,
-            style: GoogleFonts.robotoMono(
-              color: Colors.white,
-              fontSize: 36,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 4.0,
-            ),
-          ),
-        ),
-        const SizedBox(height: 40),
-
+        
+        const SizedBox(height: 30),
         _glassButton(
-          icon: Icons.share,
-          label: "COMPARTIR ACCESO",
-          onPressed: _shareCode,
-        ),
-        const SizedBox(height: 20),
-        _glassButton(
-          icon: Icons.lock_open,
-          label: "ENTRAR AL CHAT",
+          icon: Icons.meeting_room,
+          label: "ENTRAR A LA SALA DE ESPERA",
           onPressed: _enterChatAsHost,
-          isPrimary: false,
+          isPrimary: true,
         ),
       ],
     );

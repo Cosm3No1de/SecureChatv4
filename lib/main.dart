@@ -7,13 +7,25 @@ import 'firebase_options.dart';
 import 'services/security_service.dart';
 import 'services/integrity_service.dart';
 import 'services/encryption_service.dart';
+import 'services/logger_service.dart';
 import 'screens/auth_screen.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // Providers
 import 'providers/app_lifecycle_provider.dart';
-import 'providers/decoy_provider.dart';
-import 'screens/calculator_screen.dart';
+
+// OBFUSCATION: Claves nativas ocultas
+class CoreSecrets {
+  static String get reCaptcha {
+    // String obfuscated against simple HEX/String searches in the decompiled APK.
+    // Equivalent to '6LfOKTcsAAAAAPKcqlUWeZEeIC-MVKk-JvqtUwjo'
+    return String.fromCharCodes([
+      54, 76, 102, 79, 75, 84, 99, 115, 65, 65, 65, 65, 65, 80, 75, 99, 113, 
+      108, 85, 87, 101, 90, 69, 101, 73, 67, 45, 77, 86, 75, 107, 45, 74, 
+      118, 113, 116, 85, 119, 106, 111
+    ]);
+  }
+}
 
 void main() async {
   // ... (rest of main function remains same)
@@ -21,19 +33,23 @@ void main() async {
   await dotenv.load(fileName: ".env");
   // ... (Integrity, Encryption, Firebase, AppCheck, SecurityService)
   try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+
     final isSafe = await IntegrityService.checkSystemIntegrity();
     if (!isSafe) {
+      await LoggerService.logSecurityAlert(
+          eventType: 'Integrity Compromised',
+          description: 'Dispositivo rooteado, simulador o entorno inseguro Detectado.');
       runApp(const UnsafeDeviceApp());
       return;
     }
     await EncryptionService.init();
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
     try {
       await FirebaseAppCheck.instance.activate(
         providerWeb: ReCaptchaEnterpriseProvider(
-          '6LfOKTcsAAAAAPKcqlUWeZEeIC-MVKk-JvqtUwjo',
+          CoreSecrets.reCaptcha,
         ),
         providerAndroid: kDebugMode
             ? const AndroidDebugProvider()
@@ -43,6 +59,9 @@ void main() async {
             : const AppleDeviceCheckProvider(),
       );
     } catch (e) {
+      await LoggerService.logSecurityAlert(
+          eventType: 'AppCheck Failed',
+          description: 'Fallo al inicializar ReCaptcha/PlayIntegrity: $e');
       debugPrint("⚠️ App Check initialization failed: $e");
     }
     await SecurityService.enableSecureMode();
@@ -117,9 +136,6 @@ class Cosm3SecureChatApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(appLifecycleProvider);
 
-    // Watch Decoy State
-    final isLocked = ref.watch(decoyControllerProvider);
-
     return MaterialApp(
       title: 'Cosm3SecureChat',
       debugShowCheckedModeBanner: false,
@@ -128,8 +144,7 @@ class Cosm3SecureChatApp extends ConsumerWidget {
         primarySwatch: Colors.green,
         scaffoldBackgroundColor: Colors.black,
       ),
-      // Decoy Mode Logic
-      home: isLocked ? const CalculatorScreen() : const AuthScreen(),
+      home: const AuthScreen(),
     );
   }
 }

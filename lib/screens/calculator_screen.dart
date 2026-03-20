@@ -129,8 +129,8 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
                   Row(
                     children: [
                       _buildButton('C', textColor: Colors.redAccent),
-                      _buildButton('(', textColor: Colors.cyan),
-                      _buildButton(')', textColor: Colors.cyan),
+                      _buildButton('(', textColor: const Color(0xFFC154FF)),
+                      _buildButton(')', textColor: const Color(0xFFC154FF)),
                       _buildButton('÷', textColor: Colors.amber),
                     ],
                   ),

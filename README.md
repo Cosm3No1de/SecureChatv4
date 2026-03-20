@@ -1,75 +1,26 @@
-# cosm3_secure_chat
+# Cosm3 Secure Chat 🛡️ (v4.0.0)
 
-A new Flutter project.
+Aplicación de mensajería cifrada de ultra-alta seguridad construida en Flutter y Firebase, diseñada con una inmersiva estética Synthwave Cyberpunk (*Protocolo Fantasma*).
 
-## Getting Started
+## 🚀 Características Clasificadas (Novedades v4.0)
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-
-## 🛡️ Security Setup
-
-This project uses **Environment Variables** to manage sensitive keys and **Firebase** for backend services. For security reasons, these configuration files are NOT included in the repository.
-
-### 1. Environment Variables (.env)
-Create a `.env` file in the root directory of the project. You can copy the structure below:
-
-```env
-# AES-256 Encryption Key (32 Characters)
-ENCRYPTION_KEY=YourSuperSecretKey_32CharsExact!
-# Initialization Vector (16 Characters)
-ENCRYPTION_IV=YourInitVector_16!
-```
-
-**Note**: Ensure the keys match the length requirements exactly (32 chars for Key, 16 chars for IV).
-
-### 2. Firebase Configuration
-This project relies on Firebase. You must generate your own `firebase_options.dart` file using the FlutterFire CLI:
-
-```bash
-flutterfire configure
-```
-
-This will generate `lib/firebase_options.dart` with your specific project credentials.
-
-### 3. Signing Keys (Android)
-If specific signing configurations are needed, create `android/key.properties` with your keystore path and passwords. This file is git-ignored.
+*   **Criptografía Matemática (ECDH X25519):** Intercambio asimétrico de llaves de Curva Elíptica totalmente integrado. El servidor de Firebase jamás almacena la llave maestra; el Secreto Compartido se calcula instantáneamente entre los dispositivos para establecer un túnel irrompible AES-256.
+*   **Wiper Automático de Portapapeles:** Bloqueo y limpieza nativa del portapapeles en móviles (Android/iOS) al salir de la app, previniendo inyecciones o lecturas no autorizadas.
+*   **Centro de Mandos Web (Live Dashboard):** Panel de administración en vivo dividido en 3 sectores tácticos: Monitoreo de Amenazas, Mapa de Salas Activas y Radar de Agentes Conectados.
+*   **Arranque Ultrarrápido:** Eliminación de pantallas decorativas previas para garantizar una carga instantánea hacia el Lobby Seguro.
+*   **Estética "Protocolo Fantasma" (Glassmorphism):** Diseño V4 renovado que utiliza desenfoques de cristales esmerilados, fondos de Abismo Violeta y acentos de Neón Púrpura y Cian eléctrico.
 
 ---
 
-# 🚀 Version 2.0 Update (Security Hardening)
+## 🔒 Despliegue y Compilación (Safe Mode)
 
-This release introduces advanced security features designed to protect user data and integrity.
+Por motivos de seguridad y para repeler la Ingeniería Inversa, **ningún archivo de configuración, API key, ni símbolos de depuración están incluidos en este repositorio**. Para compilar tu propia versión:
 
-## 🎭 Decoy Mode (Plausible Deniability)
-- **Feature**: The app now launches into a fully functional **Calculator** interface.
-- **Access**: The secure chat is hidden behind a secret code.
-- **Usage**: Enter `314159=` (Pi + Equals) in the calculator to unlock the true interface.
-- **Security**: The calculator works normally for all other inputs, providing plausible deniability.
+1.  Genera e inserta tu archivo `lib/firebase_options.dart` mediante *FlutterFire CLI*.
+2.  Inserta tu archivo de credenciales `android/app/google-services.json`.
+3.  Crea un archivo `.env` en la raíz si manejas variables de entorno externas.
+4.  Utiliza el script incluido `deploy_test_server.ps1` para generar un APK Android ofuscado y despegar el proyecto Web hacia Firebase Hosting simultáneamente.
 
-## 🔒 SSL Pinning (Man-in-the-Middle Protection)
-- **Feature**: strict verification of server certificates using `http_certificate_pinning`.
-- **Implementation**:
-  - Validates the server's SHA-256 fingerprint against a hardcoded whitelist.
-  - Automatically rejects connections if the certificate does not match (e.g., if a proxy or attacker is intercepting traffic).
-  - Includes logic for **Backup Pins** to handle certificate rotation.
+## 🧑‍💻 Licencia y Arquitectura
 
-## 🛠️ Architecture & Integrity
-- **State Management**: Migrated core features to **Riverpod** for robust state handling.
-- **Encryption**: Optimized `EncryptionService` to generate unique keys per install (stored in hardware-backed SecureStorage) rather than relying solely on `.env` static keys.
-- **Code Integrity**: Critical keys and configurations are excluded from version control.
-
-## 🧪 Testing
-- Added unit tests for SSL Pinning logic in `test/security_pinning_test.dart`.
-- Verifies that connection attempts to unverified domains are blocked.
-
----
-**Deployment Note**: Before deploying to production, ensure you generate a **Release Keystore** and update the SHA-256 fingerprints in `lib/providers/security_config_provider.dart` to match your production server's certificate.
+Desarrollado sobre la arquitectura de **Riverpod** para manejo de estados, streams de **Cloud Firestore** para el transporte de paquetes en tiempo real, y **Cryptography/Encrypt** para la mutación de los bytes.

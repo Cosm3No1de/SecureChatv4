@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/biometric_service.dart';
 
@@ -20,6 +22,11 @@ class AppLifecycleObserver extends WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _handleAppResumed();
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden || state == AppLifecycleState.inactive) {
+      if (!kIsWeb) {
+        // 🛡️ SECURITY WIPE: Clear Clipboard in Mobile apps to avoid leaks.
+        Clipboard.setData(const ClipboardData(text: ''));
+      }
     }
   }
 

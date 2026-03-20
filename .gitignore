@@ -45,10 +45,14 @@ app.*.map.json
 android/key.properties
 ios/Flutter/App.framework
 lib/firebase_options.dart
+macos/Runner/GoogleService-Info.plist
 *.jks
 *.keystore
-google-services.json
-ios/Runner/GoogleService-Info.plist
+**/google-services.json
+**/GoogleService-Info.plist
+/debug_info/
+/theme_injector.py
+firebase-export-*
 
 # Android Studio will place build artifacts here
 /android/app/debug

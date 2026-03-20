@@ -39,7 +39,7 @@ class BiometricService {
 
       // 3. Autenticación
       final result = await _auth.authenticate(
-        localizedReason: 'Acceso Restringido: Requiere Biometría',
+        localizedReason: 'Acceso Restringido: Requiere Sistema Biométrico',
       );
 
       _lastAuthTime = DateTime.now();

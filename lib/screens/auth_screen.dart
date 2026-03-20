@@ -1,8 +1,11 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/biometric_service.dart';
 import 'setup_lobby_screen.dart';
+import 'dashboard_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -11,7 +14,8 @@ class AuthScreen extends StatefulWidget {
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
-class _AuthScreenState extends State<AuthScreen> {
+class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateMixin {
+  late AnimationController _glowController;
   bool _isLoading = false;
 
   // Web Auth State
@@ -25,6 +29,11 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   void initState() {
     super.initState();
+    _glowController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat(reverse: true);
+
     // Try auto-auth on mobile
     if (!kIsWeb) {
       _checkMobileAuth();
@@ -35,6 +44,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   void dispose() {
+    _glowController.dispose();
     _pinController.dispose();
     _confirmPinController.dispose();
     super.dispose();
@@ -149,6 +159,97 @@ class _AuthScreenState extends State<AuthScreen> {
     });
   }
 
+  void _promptAdminAccess() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
+        final aliasCtrl = TextEditingController();
+        final passCtrl = TextEditingController();
+        bool hasError = false;
+
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: const Color(0xFF0D021A),
+              shape: RoundedRectangleBorder(
+                side: BorderSide(color: const Color(0xFFAA00FF).withOpacity(0.5)),
+                borderRadius: BorderRadius.circular(15),
+              ),
+              title: Text(
+                'ACCESO CLASIFICADO',
+                style: GoogleFonts.shareTechMono(color: const Color(0xFFAA00FF), fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: aliasCtrl,
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      labelText: 'ALIAS DE OPERADOR',
+                      labelStyle: GoogleFonts.shareTechMono(color: Colors.white54),
+                      enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: const Color(0xFFC154FF))),
+                      focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: const Color(0xFFAA00FF))),
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  TextField(
+                    controller: passCtrl,
+                    obscureText: true,
+                    style: const TextStyle(color: Colors.white, letterSpacing: 3),
+                    decoration: InputDecoration(
+                      labelText: 'CONTRASEÑA',
+                      labelStyle: GoogleFonts.shareTechMono(color: Colors.white54),
+                      enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: const Color(0xFFC154FF))),
+                      focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: const Color(0xFFAA00FF))),
+                    ),
+                  ),
+                  if (hasError)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 15),
+                      child: Text(
+                        'CREDENCIALES INVÁLIDAS',
+                        style: GoogleFonts.shareTechMono(color: Colors.redAccent, fontWeight: FontWeight.bold),
+                      ),
+                    )
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text('CANCELAR', style: GoogleFonts.shareTechMono(color: Colors.white54)),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFAA00FF),
+                    foregroundColor: Colors.black,
+                  ),
+                  onPressed: () {
+                    // AQUÍ ESTÁN TU ALIAS Y TU CONTRASEÑA
+                    // Eres libre de cambiarlos a los que tú quieras.
+                    if (aliasCtrl.text.trim() == 'cosm3' && passCtrl.text.trim() == '34717') {
+                      Navigator.pop(dialogContext); // Cierra el modal de login
+                      
+                      // NAVEGA AL DASHBOARD DE SEGURIDAD
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const DashboardScreen()),
+                      );
+                    } else {
+                      setDialogState(() => hasError = true);
+                    }
+                  },
+                  child: Text('VERIFICAR', style: GoogleFonts.shareTechMono(fontWeight: FontWeight.bold)),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -173,35 +274,45 @@ class _AuthScreenState extends State<AuthScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Logo
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 40),
-                    child: Image.asset(
-                      'assets/logo.png',
-                      height: 120, // Height 120 as requested
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(
-                          Icons.security,
-                          size: 100,
-                          color: Colors.cyanAccent,
-                        );
-                      },
+                  // Logo con Acceso Oculto al Dashboard
+                  GestureDetector(
+                    onDoubleTap: _promptAdminAccess,
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 40),
+                      child: Image.asset(
+                        'assets/logo.png',
+                        height: 120, // Height 120 as requested
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Icon(
+                            Icons.security,
+                            size: 100,
+                            color: const Color(0xFFAA00FF),
+                          );
+                        },
+                      ),
                     ),
                   ),
 
-                  Text(
-                    "ACCESO SEGURO REQUERIDO",
-                    style: TextStyle(
-                      fontFamily: 'Courier', // Keeping identity
-                      color: Colors.cyanAccent,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 2.0,
-                      shadows: [
-                        Shadow(color: Colors.cyanAccent, blurRadius: 10),
-                      ],
-                    ),
+                  AnimatedBuilder(
+                    animation: _glowController,
+                    builder: (context, child) {
+                      return Text(
+                        "ACCESO SEGURO REQUERIDO",
+                        style: GoogleFonts.shareTechMono(
+                          color: const Color(0xFFAA00FF),
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 2.0,
+                          shadows: [
+                            Shadow(
+                              color: const Color(0xFFAA00FF),
+                              blurRadius: 5 + (15 * _glowController.value),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 50),
 
@@ -219,7 +330,7 @@ class _AuthScreenState extends State<AuthScreen> {
     return Column(
       children: [
         if (_isLoading)
-          const CircularProgressIndicator(color: Colors.cyanAccent),
+          const CircularProgressIndicator(color: const Color(0xFFAA00FF)),
         if (!_isLoading)
           ElevatedButton.icon(
             onPressed: _checkMobileAuth,
@@ -232,7 +343,7 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.cyanAccent,
+              backgroundColor: const Color(0xFFAA00FF),
               padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(30),
@@ -248,14 +359,14 @@ class _AuthScreenState extends State<AuthScreen> {
     if (_checkingStatus || _isLoading) {
       return Column(
         children: [
-          const CircularProgressIndicator(color: Colors.cyanAccent),
+          const CircularProgressIndicator(color: const Color(0xFFAA00FF)),
           const SizedBox(height: 20),
           Text(
             _isLoading
                 ? "ACCEDIENDO A LA RED..."
                 : "INICIALIZANDO PROTOCOLOS...",
             style: const TextStyle(
-              color: Colors.cyanAccent,
+              color: const Color(0xFFAA00FF),
               fontFamily: 'Courier',
             ),
           ),
@@ -263,20 +374,31 @@ class _AuthScreenState extends State<AuthScreen> {
       );
     }
 
-    return Container(
-      width: 300,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.black54,
-        border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(15),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10.0, sigmaY: 10.0),
+        child: Container(
+          width: 300,
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.05),
+            border: Border.all(color: const Color(0xFFAA00FF).withOpacity(0.3), width: 1.5),
+            borderRadius: BorderRadius.circular(15),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFAA00FF).withOpacity(0.1),
+                blurRadius: 20,
+                spreadRadius: -5,
+              )
+            ],
+          ),
+          child: Column(
         children: [
           Text(
             _isRegistrationMode ? "CREAR CLAVE DE ACCESO" : "INGRESAR CLAVE",
             style: const TextStyle(
-              color: Colors.cyanAccent,
+              color: const Color(0xFFAA00FF),
               fontFamily: 'Courier',
               letterSpacing: 2,
               fontWeight: FontWeight.bold,
@@ -298,15 +420,15 @@ class _AuthScreenState extends State<AuthScreen> {
                 letterSpacing: 1,
               ),
               border: const OutlineInputBorder(
-                borderSide: BorderSide(color: Colors.cyanAccent),
+                borderSide: BorderSide(color: const Color(0xFFAA00FF)),
               ),
               enabledBorder: OutlineInputBorder(
                 borderSide: BorderSide(
-                  color: Colors.cyanAccent.withValues(alpha: 0.5),
+                  color: const Color(0xFFAA00FF).withValues(alpha: 0.5),
                 ),
               ),
               focusedBorder: const OutlineInputBorder(
-                borderSide: BorderSide(color: Colors.cyanAccent, width: 2),
+                borderSide: BorderSide(color: const Color(0xFFAA00FF), width: 2),
               ),
             ),
             onSubmitted: (_) => _verifyPin(),
@@ -328,15 +450,15 @@ class _AuthScreenState extends State<AuthScreen> {
                   letterSpacing: 1,
                 ),
                 border: const OutlineInputBorder(
-                  borderSide: BorderSide(color: Colors.cyanAccent),
+                  borderSide: BorderSide(color: const Color(0xFFAA00FF)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderSide: BorderSide(
-                    color: Colors.cyanAccent.withValues(alpha: 0.5),
+                    color: const Color(0xFFAA00FF).withValues(alpha: 0.5),
                   ),
                 ),
                 focusedBorder: const OutlineInputBorder(
-                  borderSide: BorderSide(color: Colors.cyanAccent, width: 2),
+                  borderSide: BorderSide(color: const Color(0xFFAA00FF), width: 2),
                 ),
               ),
               onSubmitted: (_) => _verifyPin(),
@@ -361,7 +483,7 @@ class _AuthScreenState extends State<AuthScreen> {
           ElevatedButton(
             onPressed: _verifyPin,
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.cyanAccent,
+              backgroundColor: const Color(0xFFAA00FF),
               foregroundColor: Colors.black,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(5),
@@ -396,7 +518,7 @@ class _AuthScreenState extends State<AuthScreen> {
           ],
         ],
       ),
-    );
+    )));
   }
 
   Future<void> _resetPin() async {

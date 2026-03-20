@@ -14,6 +14,7 @@ import 'package:intl/intl.dart';
 
 import '../services/firestore_service.dart';
 import '../services/encryption_service.dart';
+import '../services/key_exchange_service.dart';
 import '../models/message_model.dart';
 import '../services/notification_service.dart';
 import '../services/sound_haptic_service.dart';
@@ -50,18 +51,22 @@ class _SecureChatScreenState extends ConsumerState<SecureChatScreen>
   // Local UI state (removed business logic state)
   Timer? _typingDebounce;
   bool _showScrollFab = false;
+  
+  // Handshake listener
+  StreamSubscription? _channelSub;
+  bool _isE2eeActive = false;
 
   // TTL State (UI preference, local is fine or could be provider)
   Duration? _ttlDuration;
   String _ttlLabel = "OFF";
 
-  // Design Constants
-  final Color _bgTop = Colors.black;
-  final Color _bgCenter = const Color(0xFF05101A);
-  final Color _bgBottom = const Color(0xFF00151C);
-  final Color _cyanAccent = Colors.cyanAccent;
-  final Color _blueAccent = Colors.blueAccent;
-  final Color _orangeAlert = const Color(0xFFFF3D00);
+  // Design Constants (Ghost Protocol V4)
+  final Color _bgTop = const Color(0xFF030008); 
+  final Color _bgCenter = const Color(0xFF0D021A); 
+  final Color _bgBottom = const Color(0xFF080112); 
+  final Color _cyanAccent = const Color(0xFFAA00FF); // Neon Purple
+  final Color _blueAccent = const Color(0xFF00E5FF); // Electric Cyan
+  final Color _orangeAlert = const Color(0xFFFF2A55); // Neon Carmesi
 
   // App Lifecycle State for Notifications
   // AppLifecycleState _appState = AppLifecycleState.resumed;
@@ -79,6 +84,38 @@ class _SecureChatScreenState extends ConsumerState<SecureChatScreen>
     WidgetsBinding.instance.addObserver(this);
     NotificationService().init();
     HistoryService.saveChannel(widget.channelId);
+
+    // 🔑 LISTEN FOR GUEST JOINING TO COMPLETE ECDH HANDSHAKE
+    _channelSub = _firestoreService.getChannelStream(widget.channelId).listen((doc) async {
+      if (doc.exists) {
+        final data = doc.data() as Map<String, dynamic>;
+        
+        // E2EE Trigger for visuals
+        if (data['guestPubKey'] != null) {
+          if (!_isE2eeActive && mounted) {
+            setState(() {
+              _isE2eeActive = true;
+            });
+          }
+
+          // If there's a guest key AND I'm the Host
+          if (data['hostId'] == _myUserId) {
+            final hostKey = await KeyExchangeService.getHostKeyPair(widget.channelId);
+            if (hostKey != null) {
+              // Guest has joined! Compute secret!
+              final sharedSecret = await KeyExchangeService.calculateSharedSecretFromBase64(
+                  otherUserPublicBase64: data['guestPubKey'], 
+                  myKey: hostKey
+              );
+              final keyBytes = await sharedSecret.extractBytes();
+              EncryptionService.setCustomKey(keyBytes);
+              KeyExchangeService.cleanup(widget.channelId); 
+              if (mounted) setState(() {}); // Refresh chat view to decrypt!
+            }
+          }
+        }
+      }
+    });
   }
 
   @override
@@ -91,6 +128,7 @@ class _SecureChatScreenState extends ConsumerState<SecureChatScreen>
     _typingDebounce?.cancel();
     _messageController.dispose();
     _scrollController.dispose();
+    _channelSub?.cancel();
     if (_myUserId != null) {
       _firestoreService.setTypingStatus(widget.channelId, _myUserId!, false);
     }
@@ -540,7 +578,7 @@ class _SecureChatScreenState extends ConsumerState<SecureChatScreen>
                       return ListTile(
                         leading: Icon(
                           Icons.lock_outline,
-                          color: isCurrent ? _cyanAccent : Colors.cyan,
+                          color: isCurrent ? _cyanAccent : const Color(0xFFC154FF),
                         ),
                         title: Text(
                           channel,
@@ -593,12 +631,29 @@ class _SecureChatScreenState extends ConsumerState<SecureChatScreen>
             children: [
               _buildAppBarLogo(), // Hero Transition Target
               const SizedBox(height: 4),
-              Text(
-                "Toca para copiar Código",
-                style: GoogleFonts.inter(
-                  color: Colors.white.withValues(alpha: 0.4),
-                  fontSize: 10,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    _isE2eeActive ? Icons.lock : Icons.lock_open,
+                    color: _isE2eeActive ? Colors.greenAccent : Colors.orangeAccent,
+                    size: 10,
+                  ),
+                  const SizedBox(width: 4),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 500),
+                    child: Text(
+                      _isE2eeActive ? "X25519 CONECTADO" : "ESPERANDO INVITADO...",
+                      key: ValueKey(_isE2eeActive),
+                      style: GoogleFonts.inter(
+                        color: _isE2eeActive ? Colors.greenAccent : Colors.orangeAccent,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
