@@ -53,8 +53,20 @@ macos/Runner/GoogleService-Info.plist
 /debug_info/
 /theme_injector.py
 firebase-export-*
+.firebase/
 
 # Android Studio will place build artifacts here
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Build error residue files (Gradle download artifacts)
+Could
+Failed
+Get
+Run
+dl.google.com
+dl.google.com:
+repo.maven.apache.org
+repo.maven.apache.org:
+android/build_err.txt

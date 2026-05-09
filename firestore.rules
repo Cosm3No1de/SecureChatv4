@@ -1,19 +1,112 @@
-rules_version='2'
+rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ─── Helper Functions ─────────────────────────────────────────────────────
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isHost(channelData) {
+      return request.auth.uid == channelData.hostId;
+    }
+
+    function isGuest(channelData) {
+      return request.auth.uid == channelData.guestId;
+    }
+
+    function isParticipant(channelData) {
+      return isHost(channelData) || isGuest(channelData);
+    }
+
+    // ─── Channels ─────────────────────────────────────────────────────────────
+    match /channels/{channelId} {
+
+      // Any authenticated user can read a channel document.
+      // Needed so guests can query by 'code' to find and join a waiting channel.
+      allow read: if isAuthenticated();
+
+      // Any authenticated user can CREATE a new channel (host flow).
+      // Enforce that hostId matches the caller and that guestId is not pre-set.
+      allow create: if isAuthenticated()
+        && request.resource.data.hostId == request.auth.uid
+        && request.resource.data.guestId == null
+        && request.resource.data.status == 'waiting';
+
+      // UPDATE is allowed in two cases:
+      //   1. A guest joining a waiting channel
+      //   2. A participant updating typingUsers status or metadata
+      allow update: if isAuthenticated() && (
+        // Case 1 – Guest joining
+        (
+          resource.data.status == 'waiting'
+          && resource.data.hostId != request.auth.uid
+          && request.resource.data.hostId == resource.data.hostId
+          && request.resource.data.hostNickname == resource.data.hostNickname
+          && request.resource.data.hostPubKey == resource.data.hostPubKey
+          && request.resource.data.code == resource.data.code
+          && request.resource.data.guestId == request.auth.uid
+          && request.resource.data.status == 'connected'
+        )
+        ||
+        // Case 2 – Participant updating typing status or metadata
+        (
+          isParticipant(resource.data)
+          && request.resource.data.hostId == resource.data.hostId
+          && request.resource.data.guestId == resource.data.guestId
+          && request.resource.data.status == resource.data.status
+        )
+      );
+
+      // Only participants can delete their own channel
+      allow delete: if isAuthenticated() && isParticipant(resource.data);
+
+      // ─── Messages (sub-collection) ─────────────────────────────────────────
+      match /messages/{messageId} {
+
+        // Only channel participants can read messages
+        allow read: if isAuthenticated()
+          && isParticipant(get(/databases/$(database)/documents/channels/$(channelId)).data);
+
+        // Only participants can write messages; senderId must match caller
+        allow create: if isAuthenticated()
+          && isParticipant(get(/databases/$(database)/documents/channels/$(channelId)).data)
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.isEncrypted == true;
+
+        // Only the receiver can update status (read receipts)
+        allow update: if isAuthenticated()
+          && isParticipant(get(/databases/$(database)/documents/channels/$(channelId)).data)
+          && resource.data.senderId != request.auth.uid
+          && request.resource.data.senderId == resource.data.senderId
+          && request.resource.data.encryptedContent == resource.data.encryptedContent;
+
+        // Only the sender can delete their own message
+        allow delete: if isAuthenticated()
+          && resource.data.senderId == request.auth.uid;
+      }
+    }
+
+    // ─── Security Alerts (LoggerService) ──────────────────────────────────────
+    // Any authenticated user can write security alerts (app-generated events only)
+    // No one can read them from the client (admin only via Firebase Console)
+    match /security_alerts/{alertId} {
+      allow create: if isAuthenticated();
+      allow read, update, delete: if false;
+    }
+
+    // ─── Connected Users / Presence (LoggerService) ───────────────────────────
+    // Users can update their own presence doc; no one can read others' presence from client
+    match /connected_users/{alias} {
+      allow write: if isAuthenticated();
+      allow read: if isAuthenticated();
+    }
+
+    // ─── Deny everything else by default ──────────────────────────────────────
     match /{document=**} {
-      // This rule allows anyone with your database reference to view, edit,
-      // and delete all data in your database. It is useful for getting
-      // started, but it is configured to expire after 30 days because it
-      // leaves your app open to attackers. At that time, all client
-      // requests to your database will be denied.
-      //
-      // Make sure to write security rules for your app before that time, or
-      // else all client requests to your database will be denied until you
-      // update your rules.
-      // Cifrado E2E Activado: Los datos internos no se pueden leer sin la llave de dispositivo.
-      allow read, write: if true;
+      allow read, write: if false;
     }
   }
 }

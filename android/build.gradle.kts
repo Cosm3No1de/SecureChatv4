@@ -14,6 +14,8 @@ allprojects {
     }
 }
 
+
+
 // 3. Configuración de Directorios
 val newBuildDir: Directory = rootProject.layout.buildDirectory.dir("../../build").get()
 rootProject.layout.buildDirectory.value(newBuildDir)
@@ -44,7 +46,7 @@ subprojects {
         if (android.namespace == null) {
             android.namespace = project.group.toString()
         }
-        android.compileSdk = 34
+        android.compileSdk = 36
     }
 }
 
