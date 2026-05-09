@@ -365,7 +365,7 @@ class _SetupLobbyScreenState extends State<SetupLobbyScreen>
               Icon(Icons.system_update_alt, color: _cyanAccent),
               const SizedBox(width: 10),
               Text(
-                "VERSIÓN 4.0",
+                "VERSIÓN 5.0",
                 style: GoogleFonts.outfit(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -478,7 +478,7 @@ class _SetupLobbyScreenState extends State<SetupLobbyScreen>
                   borderRadius: BorderRadius.circular(5),
                 ),
                 child: Text(
-                  "v4.0 BUILD",
+                  "v5.0 BUILD",
                   style: GoogleFonts.robotoMono(
                     color: _cyanAccent,
                     fontSize: 10,

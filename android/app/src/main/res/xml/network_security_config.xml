@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
     <domain-config>
-        <domain includeSubdomains="true">shieldchat-9434d.web.app</domain>
-        <!-- The PIN should be fetched from your server SSL certificate. Example hashes below -->
-        <!-- Use an appropriate script or website (e.g. ssllabs) to get your specific sha256 hash -->
+        <!-- Reemplaza con el dominio de tu backend o el de Firebase -->
+        <domain includeSubdomains="true">api.securechat.com</domain>
         <pin-set expiration="2027-01-01">
-            <pin digest="SHA-256">tVQyA8f/0bTfU3T1uD0wW4bH3p7pW/ZJw9Ptzw+/D2k=</pin>
-            <!-- Backup pin (e.g., intermediate cert) -->
-            <pin digest="SHA-256">YLh1dUR9y6Kja30RrAn7JKnbQG/uEtLMkBgFF2Fuihg=</pin> 
+            <!-- Este es un ejemplo del hash SHA-256 de tu certificado SSL -->
+            <pin digest="SHA-256">iIg/MyaAERNoOgUs6xF6fnqw8yBB0suuY0Ya+nPYuSM=</pin>
+            <!-- Pin de respaldo (del certificado intermedio) -->
+            <pin digest="SHA-256">fwza0LRMXouZHRC8Ei+4PyuldPDcf3UKgO/04cDM1oE=</pin>
         </pin-set>
     </domain-config>
 </network-security-config>

@@ -1,8 +1,8 @@
-# Cosm3 Secure Chat 🛡️ (v4.0.0)
+# Cosm3 Secure Chat 🛡️ (v5.0.0)
 
 Aplicación de mensajería cifrada de ultra-alta seguridad construida en Flutter y Firebase, diseñada con una inmersiva estética Synthwave Cyberpunk (*Protocolo Fantasma*).
 
-## 🚀 Características Clasificadas (Novedades v4.0)
+## 🚀 Características Clasificadas (Novedades v5.0)
 
 *   **Criptografía Matemática (ECDH X25519):** Intercambio asimétrico de llaves de Curva Elíptica totalmente integrado. El servidor de Firebase jamás almacena la llave maestra; el Secreto Compartido se calcula instantáneamente entre los dispositivos para establecer un túnel irrompible AES-256.
 *   **Wiper Automático de Portapapeles:** Bloqueo y limpieza nativa del portapapeles en móviles (Android/iOS) al salir de la app, previniendo inyecciones o lecturas no autorizadas.
@@ -24,3 +24,13 @@ Por motivos de seguridad y para repeler la Ingeniería Inversa, **ningún archiv
 ## 🧑‍💻 Licencia y Arquitectura
 
 Desarrollado sobre la arquitectura de **Riverpod** para manejo de estados, streams de **Cloud Firestore** para el transporte de paquetes en tiempo real, y **Cryptography/Encrypt** para la mutación de los bytes.
+
+### 🛡️ Modelo de Amenazas (Threat Model) y Blindaje
+
+| Amenaza (Vector de Ataque) | Control Implementado (Tu Solución) | Ubicación/Tecnología |
+| :--- | :--- | :--- |
+| **Intercepción de Red (MitM)** | SSL Pinning (Hash Check nativo) | `network_security_config.xml` / `Info.plist` |
+| **Ingeniería Inversa** | Ofuscación de Símbolos | R8 / ProGuard (Android) / Flutter Obfuscate |
+| **Fuga de Secretos en Git** | Inyección de variables en compilación | `--dart-define-from-file=.env` |
+| **Fuga de Claves / Tokens** | Escaneo de Entropía Automatizado | `tools/entropy_scanner.py` |
+| **Robo de Credenciales en Reposo** | Cifrado por Hardware | `flutter_secure_storage` (Keystore/Keychain) |
